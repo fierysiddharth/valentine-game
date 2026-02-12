@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine + Lion Runner 💖🦁</title>
+<style>
+body { font-family: Arial; text-align:center; background:linear-gradient(to bottom,#ffe6e6,#ffd6d6); overflow:hidden; touch-action: manipulation; }
+.container { margin:50px auto; }
+.btn { padding:15px 30px; font-size:20px; margin:10px; cursor:pointer; border:none; border-radius:10px; position:relative; transition:0.2s; }
+.btn:hover { transform:scale(1.1); }
+.yes-btn { background-color:#ff4d6d;color:white; }
+.no-btn { background-color:#aaa;color:white; }
+.secret-btn { background-color:black;color:black;width:40px;height:40px;position:absolute;bottom:20px;right:20px;border-radius:50%; cursor:pointer; }
+
+.result-container { display:none;margin-top:30px;font-size:24px;color:#d1004c; }
+
+.hearts { position:absolute; font-size:30px; color:#ff4d6d; animation: float 4s linear infinite; }
+@keyframes float { 0%{transform:translateY(0) rotate(0deg); opacity:1;} 100%{transform:translateY(-800px) rotate(360deg); opacity:0;} }
+
+/* Runner */
+#runnerGame { display:none; position:relative; width:800px; height:200px; margin:50px auto; border:2px solid #ff4d6d; background-color:#fff0f0; overflow:hidden; }
+#lion { position:absolute; bottom:0; left:50px; width:30px; height:30px; background-color:black; border-radius:50%; }
+.cactus { position:absolute; bottom:0; width:20px; height:40px; background-color:green; }
+
+#score { font-size:24px; color:#d1004c; margin-top:10px; }
+#gameOver { display:none; font-size:30px; color:red; margin-top:20px; }
+#retryBtn { display:none; padding:10px 20px; font-size:20px; background-color:#ff4d6d; color:white; border:none; border-radius:8px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<!-- Valentine -->
+<div class="question-container container">
+  <h2>Do you love me? 💌</h2>
+  <div class="button-container">
+    <button class="yes-btn btn js-yes-btn">Yes 😍</button>
+    <button class="no-btn btn js-no-btn">No 😢</button>
+  </div>
+  <button class="secret-btn js-secret-btn"></button>
+</div>
+
+<div class="result-container container">I knew it! 💖</div>
+
+<!-- Runner -->
+<div id="runnerGame"><div id="lion"></div></div>
+<div id="score">Score: 0</div>
+<div id="gameOver"></div>
+<button id="retryBtn">Retry 🦁</button>
+
+<script>
+const yesBtn=document.querySelector('.js-yes-btn');
+const noBtn=document.querySelector('.js-no-btn');
+const secretBtn=document.querySelector('.js-secret-btn');
+const questionContainer=document.querySelector('.question-container');
+const resultContainer=document.querySelector('.result-container');
+
+// Valentine buttons
+yesBtn.addEventListener('click',()=>{
+  questionContainer.style.display='none';
+  resultContainer.style.display='block';
+  createHearts(50);
+});
+function createHearts(count){
+  for(let i=0;i<count;i++){
+    const heart=document.createElement('div');
+    heart.classList.add('hearts');
+    heart.style.left=Math.random()*window.innerWidth+'px';
+    heart.style.fontSize=(20+Math.random()*20)+'px';
+    heart.innerHTML='❤️';
+    document.body.appendChild(heart);
+    setTimeout(()=>heart.remove(),4000);
+  }
+}
+
+// No button
+noBtn.addEventListener('mouseenter',()=>{
+  if(!('ontouchstart' in window)){ // laptop only
+    const x=Math.random()*(window.innerWidth-noBtn.offsetWidth);
+    const y=Math.random()*(window.innerHeight-noBtn.offsetHeight);
+    noBtn.style.position='absolute';
+    noBtn.style.left=x+'px';
+    noBtn.style.top=y+'px';
+  }
+});
+noBtn.addEventListener('click',()=>{
+  if('ontouchstart' in window){ // mobile touch
+    const x=Math.random()*(window.innerWidth-noBtn.offsetWidth);
+    const y=Math.random()*(window.innerHeight-noBtn.offsetHeight);
+    noBtn.style.position='absolute';
+    noBtn.style.left=x+'px';
+    noBtn.style.top=y+'px';
+  }
+});
+
+// Secret button → runner
+secretBtn.addEventListener('click',()=>{
+  questionContainer.style.display='none';
+  resultContainer.style.display='none';
+  startRunnerGame();
+});
+secretBtn.addEventListener('mouseenter',()=>{ secretBtn.style.cursor='pointer'; });
+
+// --------- Runner ----------
+let lion=document.getElementById('lion');
+let runnerGame=document.getElementById('runnerGame');
+let scoreEl=document.getElementById('score');
+let gameOverEl=document.getElementById('gameOver');
+let retryBtn=document.getElementById('retryBtn');
+
+let lionBottom=0, isJumping=false, cactusSpeed=5, score=0, gameRunning=false;
+const maxScore=50;
+let lastCactusTime=0;
+let cactusTimers=[];
+
+// Jump handler (keyboard + mobile tap)
+function jumpHandler(e){
+  if((e.code==='Space' || e.type==='touchstart') && !isJumping){
+    isJumping=true;
+    let jumpHeight=0;
+    const upInterval=setInterval(()=>{
+      if(jumpHeight>=100){ clearInterval(upInterval);
+        const downInterval=setInterval(()=>{
+          if(jumpHeight<=0){ clearInterval(downInterval); isJumping=false;}
+          jumpHeight-=5; lion.style.bottom=jumpHeight+'px';
+        },20);
+      }
+      jumpHeight+=5; lion.style.bottom=jumpHeight+'px';
+    },20);
+  }
+}
+
+function startRunnerGame(){
+  // Clear old intervals
+  cactusTimers.forEach(clearInterval);
+  cactusTimers=[];
+  gameRunning=false;
+
+  runnerGame.innerHTML='<div id="lion"></div>';
+  lion=document.getElementById('lion');
+  runnerGame.style.display='block';
+  scoreEl.textContent='Score: 0';
+  gameOverEl.style.display='none';
+  retryBtn.style.display='none';
+  lionBottom=0; lion.style.bottom=lionBottom+'px';
+  cactusSpeed=5; score=0; gameRunning=true;
+  lastCactusTime=0;
+
+  document.addEventListener('keydown',jumpHandler);
+  document.addEventListener('touchstart',jumpHandler);
+
+  requestAnimationFrame(spawnCactus);
+  requestAnimationFrame(updateRunnerGame);
+}
+
+// Spawn cactus with bigger random gap
+function spawnCactus(timestamp){
+  if(!gameRunning) return;
+  if(!lastCactusTime || timestamp - lastCactusTime > 1200 + Math.random()*1000){
+    createCactus();
+    lastCactusTime = timestamp;
+  }
+  requestAnimationFrame(spawnCactus);
+}
+
+function createCactus(){
+  const cactus=document.createElement('div');
+  cactus.classList.add('cactus');
+  cactus.style.left='800px';
+  runnerGame.appendChild(cactus);
+
+  const moveCactus=setInterval(()=>{
+    const cactusRect=cactus.getBoundingClientRect();
+    const lionRect=lion.getBoundingClientRect();
+
+    if(cactusRect.right<0){
+      cactus.remove(); score++; scoreEl.textContent='Score: '+score;
+      if(score%5===0)cactusSpeed+=1;
+      if(score>=maxScore)gameWin();
+      clearInterval(moveCactus);
+    } else {
+      cactus.style.left=(parseInt(cactus.style.left)-cactusSpeed)+'px';
+      if(!(lionRect.right< cactusRect.left || lionRect.left>cactusRect.right || lionRect.bottom<cactusRect.top || lionRect.top>cactusRect.bottom)){
+        gameOver();
+      }
+    }
+  },20);
+  cactusTimers.push(moveCactus);
+}
+
+function updateRunnerGame(){ if(gameRunning) requestAnimationFrame(updateRunnerGame); }
+
+function gameOver(){
+  if(!gameRunning) return;
+  gameRunning=false; runnerGame.style.display='none';
+  gameOverEl.textContent='You Lose!'; gameOverEl.style.display='block';
+  retryBtn.style.display='inline-block';
+  showValentineButtons();
+}
+
+function gameWin(){
+  if(!gameRunning) return;
+  gameRunning=false; runnerGame.style.display='none';
+  gameOverEl.textContent='You Won! 🎉'; gameOverEl.style.display='block';
+  retryBtn.style.display='inline-block';
+  showValentineButtons();
+}
+
+retryBtn.addEventListener('click', startRunnerGame);
+
+function showValentineButtons(){
+  questionContainer.style.display='block';
+  resultContainer.style.display='none';
+}
+</script>
+</body>
+</html>
